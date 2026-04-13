@@ -13,8 +13,8 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    // 1.5초 후 홈 화면으로 이동
-    Future.delayed(const Duration(milliseconds: 1500), () {
+    // 데이터는 main()에서 이미 로드 완료 → 최소 시간만 표시 후 이동
+    Future.delayed(const Duration(milliseconds: 500), () {
       if (mounted) {
         context.go('/home');
       }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/constants.dart';
 import '../models/memo.dart';
 import '../models/enums.dart';
 import '../services/storage_service.dart';
@@ -218,11 +219,10 @@ class MemoProvider extends ChangeNotifier {
 
   /// ID로 메모 조회
   Memo? getMemoById(String id) {
-    try {
-      return _memos.firstWhere((m) => m.id == id);
-    } catch (_) {
-      return null;
+    for (final m in _memos) {
+      if (m.id == id) return m;
     }
+    return null;
   }
 
   /// 메모 소프트 삭제 (휴지통으로 이동)
@@ -545,44 +545,38 @@ class MemoProvider extends ChangeNotifier {
   // 내부 헬퍼
   // ============================
 
-  /// 필터 적용
+  /// 필터 적용 (단일 패스로 모든 조건 검사)
   List<Memo> _applyFilter(List<Memo> list, MemoFilter filter) {
-    var result = list;
+    final filterStart = filter.startDate ?? DateTime(1900);
+    final filterEnd = filter.endDate ?? DateTime(2100);
+    final hasDateFilter = filter.startDate != null || filter.endDate != null;
 
-    if (filter.folderId != null) {
-      result =
-          result.where((m) => m.folderId == filter.folderId).toList();
-    }
-
-    if (filter.tagIds.isNotEmpty) {
-      result = result
-          .where((m) => filter.tagIds.every((t) => m.tagIds.contains(t)))
-          .toList();
-    }
-
-    if (filter.color != null) {
-      result = result.where((m) => m.color == filter.color).toList();
-    }
-
-    if (filter.isPinned != null) {
-      result = result.where((m) => m.isPinned == filter.isPinned).toList();
-    }
-
-    if (filter.isFavorite != null) {
-      result =
-          result.where((m) => m.isFavorite == filter.isFavorite).toList();
-    }
-
-    if (filter.startDate != null || filter.endDate != null) {
-      final start = filter.startDate ?? DateTime(1900);
-      final end = filter.endDate ?? DateTime(2100);
-      result = result.where((m) {
+    return list.where((m) {
+      if (filter.folderId != null && m.folderId != filter.folderId) {
+        return false;
+      }
+      if (filter.tagIds.isNotEmpty &&
+          !filter.tagIds.every((t) => m.tagIds.contains(t))) {
+        return false;
+      }
+      if (filter.color != null && m.color != filter.color) {
+        return false;
+      }
+      if (filter.isPinned != null && m.isPinned != filter.isPinned) {
+        return false;
+      }
+      if (filter.isFavorite != null && m.isFavorite != filter.isFavorite) {
+        return false;
+      }
+      if (hasDateFilter) {
         if (m.startDate == null) return false;
-        return !m.startDate!.isBefore(start) && !m.startDate!.isAfter(end);
-      }).toList();
-    }
-
-    return result;
+        if (m.startDate!.isBefore(filterStart) ||
+            m.startDate!.isAfter(filterEnd)) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
   }
 
   /// 정렬 적용
@@ -615,7 +609,9 @@ class MemoProvider extends ChangeNotifier {
 
   /// 30일 경과 메모 자동 영구 삭제
   Future<void> _autoDeleteExpiredMemos() async {
-    final expireDate = DateTime.now().subtract(const Duration(days: 30));
+    final expireDate = DateTime.now().subtract(
+      const Duration(days: AppConstants.trashRetentionDays),
+    );
     final before = _memos.length;
     _memos.removeWhere(
       (m) =>

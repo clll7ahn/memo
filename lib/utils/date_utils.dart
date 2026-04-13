@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../config/constants.dart';
+
 /// 날짜 관련 유틸리티 함수 모음
 class AppDateUtils {
   AppDateUtils._(); // 인스턴스 생성 방지
@@ -135,8 +137,9 @@ class AppDateUtils {
 
   /// 휴지통 만료까지 남은 일수 반환
   static int daysUntilExpiry(DateTime deletedAt) {
-    const expiryDays = 30;
-    final expiryDate = deletedAt.add(const Duration(days: expiryDays));
+    final expiryDate = deletedAt.add(
+      const Duration(days: AppConstants.trashRetentionDays),
+    );
     final now = DateTime.now();
     final remaining = expiryDate.difference(now).inDays;
     return remaining < 0 ? 0 : remaining;

@@ -209,15 +209,23 @@ class Memo {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is Memo &&
-        other.id == id &&
+    if (other is! Memo) return false;
+    return other.id == id &&
         other.title == title &&
         other.content == content &&
         other.color == color &&
         other.folderId == folderId &&
+        _listEquals(other.tagIds, tagIds) &&
         other.isPinned == isPinned &&
         other.isFavorite == isFavorite &&
+        other.startDate == startDate &&
+        other.endDate == endDate &&
+        other.reminderAt == reminderAt &&
+        other.reminderRepeat == reminderRepeat &&
+        other.reminderMessage == reminderMessage &&
+        _listEquals(other.checklist, checklist) &&
         other.isDeleted == isDeleted &&
+        other.deletedAt == deletedAt &&
         other.createdAt == createdAt &&
         other.updatedAt == updatedAt;
   }
@@ -229,9 +237,17 @@ class Memo {
         content,
         color,
         folderId,
+        Object.hashAll(tagIds),
         isPinned,
         isFavorite,
+        startDate,
+        endDate,
+        reminderAt,
+        reminderRepeat,
+        reminderMessage,
+        Object.hashAll(checklist),
         isDeleted,
+        deletedAt,
         createdAt,
         updatedAt,
       );
@@ -240,6 +256,16 @@ class Memo {
   String toString() {
     return 'Memo(id: $id, title: $title, color: $color, isPinned: $isPinned, isDeleted: $isDeleted)';
   }
+}
+
+/// 리스트 동등성 비교 헬퍼
+bool _listEquals<T>(List<T> a, List<T> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (int i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 /// copyWith에서 null과 미지정을 구분하기 위한 sentinel 객체
